@@ -1,0 +1,41 @@
+<mujoco model="arm_pid">
+<!-- made in the KinetusLab Model Builder -->
+<compiler angle="radian" boundmass="1e-7" boundinertia="1e-10"/>
+<option timestep="0.001" integrator="RK4" gravity="0 0 -9.81">
+  <flag contact="disable"/>
+</option>
+<visual>
+  <global offwidth="2048" offheight="2048"/>
+  <quality shadowsize="4096"/>
+  <headlight ambient=".35 .35 .35" diffuse=".5 .5 .5"/>
+</visual>
+<asset>
+  <texture name="sky" type="skybox" builtin="gradient" rgb1=".96 .97 1" rgb2=".78 .82 .9" width="256" height="256"/>
+  <texture name="grid" type="2d" builtin="checker" rgb1=".93 .93 .93" rgb2=".84 .85 .88" width="512" height="512"/>
+  <material name="grid" texture="grid" texrepeat="1.6667 1.6667" texuniform="true" reflectance="0.08"/>
+</asset>
+<worldbody>
+  <light pos="0 -2 4" dir="0 0.4 -1" diffuse=".7 .7 .7" castshadow="true"/>
+  <geom name="floor" type="plane" size="3 3 .1" pos="0 0 -0.94" material="grid"/>
+  <geom name="Base" pos="0 0 0" type="box" size="0.06 0.06 0.02" mass="0" rgba="0.3 0.3 0.33 1"/>
+  <body name="b_Shoulder" pos="0 0 0">
+    <joint name="Shoulder" type="hinge" axis="0 1 0" damping="0.05" frictionloss="0.05" solimpfriction="0.9999 0.9999 0.001 0.5 2"/>
+    <body name="Link1" pos="0 0 -0.25"><geom type="cylinder" size="0.02 0.25" mass="1" rgba="0.2 0.4 0.8 1"/></body>
+    <body name="b_Elbow" pos="0 0 -0.5">
+      <joint name="Elbow" type="hinge" axis="0 1 0" damping="0.02" frictionloss="0.02" solimpfriction="0.9999 0.9999 0.001 0.5 2" limited="true" range="-2.617993878 2.617993878" solreflimit="0.002 1" solimplimit="0.99 0.9999 0.001 0.5 2"/>
+      <body name="Link2" pos="0 0 -0.2"><geom type="cylinder" size="0.015 0.2" mass="0.6" rgba="0.9 0.5 0.1 1"/></body>
+      <body name="Payload" pos="0 0 -0.4"><geom type="sphere" size="0.04" mass="0.3" rgba="0.8 0.2 0.2 1"/></body>
+    </body>
+  </body>
+</worldbody>
+<actuator>
+  <motor name="Shoulder_t" joint="Shoulder" gear="1" forcelimited="true" forcerange="-15 15"/>
+  <motor name="Elbow_t" joint="Elbow" gear="1" forcelimited="true" forcerange="-6 6"/>
+</actuator>
+<sensor>
+  <jointpos name="Shoulder_q" joint="Shoulder"/>
+  <jointvel name="Shoulder_w" joint="Shoulder"/>
+  <jointpos name="Elbow_q" joint="Elbow"/>
+  <jointvel name="Elbow_w" joint="Elbow"/>
+</sensor>
+</mujoco>

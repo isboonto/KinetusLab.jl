@@ -1,0 +1,14 @@
+name = "MuJoCoLab"
+uuid = "386b7b80-1562-4f93-a81a-e52cb25843a2"
+authors = ["KinetusLab"]
+version = "1.0.0-beta.1"
+
+[deps]
+KinetusLab = "cc489d02-1454-4d71-aeb5-9c50dc3e782a"
+
+[compat]
+KinetusLab = "1"
+julia = "1.10"
+
+[sources]
+KinetusLab = {path = "../.."}

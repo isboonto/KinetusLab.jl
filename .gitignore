@@ -1,0 +1,4 @@
+# the package's own Manifest (environments: examples/ and pluto/ keep theirs)
+/Manifest.toml
+MUJOCO_LOG.TXT
+docs/build/

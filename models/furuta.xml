@@ -1,0 +1,54 @@
+<!-- Furuta (rotary inverted) pendulum, the same plant as the KinetusLab app's built-in.
+     A motor turns a horizontal arm (angle phi about the vertical); at the arm's tip a pendulum swings
+     about the arm's own axis (angle theta, 0 = UPRIGHT, unstable).
+     Arm inertia J = 0.01 kg m^2, arm length r = 0.3 m, point mass m = 0.1 kg at l = 0.3 m,
+     arm friction b = 0.01 N m s, pendulum damping c = 0.0005 N m s, torque limit 0.5 N m. -->
+<mujoco model="furuta_pendulum">
+  <compiler angle="radian"/>
+  <option timestep="0.001" integrator="implicitfast">
+    <flag contact="disable"/>
+  </option>
+  <visual>
+    <headlight ambient=".35 .35 .35" diffuse=".5 .5 .5"/>
+  </visual>
+  <asset>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".93 .93 .93" rgb2=".84 .85 .88" width="512" height="512"/>
+    <material name="grid" texture="grid" texrepeat="10 10" reflectance="0.08"/>
+    <material name="mass" rgba="0.16 0.44 0.84 1"/>
+    <material name="wall" rgba="0.45 0.46 0.5 1"/>
+    <material name="rod" rgba="0.3 0.3 0.32 1"/>
+    <material name="accent" rgba="0.9 0.45 0.1 1"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 3" dir="0 0 -1"/>
+    <geom name="floor" type="plane" size="2 2 .1" material="grid"/>
+    <geom name="base" type="cylinder" fromto="0 0 0 0 0 0.04" size=".16" material="wall"/>
+    <geom name="post" type="cylinder" fromto="0 0 0.04 0 0 0.415" size=".045" material="wall"/>
+    <body name="arm" pos="0 0 0.45">
+      <joint name="phi" type="hinge" axis="0 0 1" damping="0.01"/>
+      <inertial pos="0 0 0" mass="0.1" diaginertia="0.01 0.01 0.01"/>
+      <geom type="cylinder" fromto="0 0 -0.035 0 0 0.02" size=".05" material="mass"/>
+      <geom type="capsule" fromto="0 0 0 0.3 0 0" size=".014" material="rod"/>
+      <body name="pendulum" pos="0.3 0 0">
+        <!-- axis -x: positive theta tips the mass towards +y, the direction the arm tip moves for phi > 0 -->
+        <joint name="theta" type="hinge" axis="-1 0 0" damping="0.0005"/>
+        <inertial pos="0 0 0.3" mass="0.1" diaginertia="1e-6 1e-6 1e-6"/>
+        <geom type="cylinder" fromto="-0.012 0 0 0.03 0 0" size=".024" material="accent"/>
+        <geom type="capsule" fromto="0.03 0 0 0.03 0 0.3" size=".009" material="rod"/>
+        <geom type="sphere" pos="0.03 0 0.3" size=".032" material="accent"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="torque" joint="phi" gear="1" ctrlrange="-0.5 0.5" ctrllimited="true"/>
+  </actuator>
+  <sensor>
+    <jointpos name="arm_angle" joint="phi"/>
+    <jointpos name="pendulum_angle" joint="theta"/>
+    <jointvel name="arm_rate" joint="phi"/>
+    <jointvel name="pendulum_rate" joint="theta"/>
+  </sensor>
+  <keyframe>
+    <key name="hanging" qpos="0 3.141592653589793"/>
+  </keyframe>
+</mujoco>

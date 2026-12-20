@@ -1,0 +1,21 @@
+<!-- Mass-spring-damper: m = 1 kg on a rail, k = 40 N/m, c = 2 N·s/m, force input (KinetusLab, Julia
+     edition). G(s) = x/F = 1/(m s² + c s + k): ωn = 6.32 rad/s (1.01 Hz), ζ = 0.158. -->
+<mujoco model="msd">
+  <compiler angle="radian" inertiafromgeom="false"/>
+  <option timestep="0.001" integrator="RK4" gravity="0 0 -9.81"/>
+  <worldbody>
+    <light pos="0 0 3"/>
+    <geom name="floor" type="plane" size="1 0.5 0.1" rgba="0.8 0.8 0.8 1" pos="0 0 -0.06" contype="0" conaffinity="0"/>
+    <body name="mass" pos="0 0 0">
+      <joint name="x" type="slide" axis="1 0 0" stiffness="40" damping="2"/>
+      <inertial pos="0 0 0" mass="1" diaginertia="0.01 0.01 0.01"/>
+      <geom type="box" size="0.05 0.05 0.05" rgba="0.2 0.4 0.8 1" contype="0" conaffinity="0"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="F" joint="x" gear="1"/>
+  </actuator>
+  <sensor>
+    <jointpos name="x" joint="x"/>
+  </sensor>
+</mujoco>

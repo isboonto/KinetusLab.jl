@@ -1,0 +1,8 @@
+[deps]
+KinetusLab = "cc489d02-1454-4d71-aeb5-9c50dc3e782a"
+MuJoCoLab = "386b7b80-1562-4f93-a81a-e52cb25843a2"
+Pluto = "c3e4b0f8-55cb-11ea-2926-15256bba5781"
+
+[sources]
+KinetusLab = {path = ".."}
+MuJoCoLab = {path = "../compat/MuJoCoLab"}
