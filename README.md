@@ -12,6 +12,9 @@
 > ModelingToolkit, load the whole package as `import KinetusLab as KL`. `write_csv(path, res)` now works beside
 > `write_csv(res, path)`, and `frf(r; w = …)` takes rad/s.
 
+Part of [KinetusLab](https://isboonto.github.io/KinetusLab/), free for students and teachers; you can support it
+through [GitHub Sponsors](https://github.com/sponsors/isboonto).
+
 **The manual:** [`docs/KinetusLab.jl-manual.html`](docs/KinetusLab.jl-manual.html) (also as PDF beside it, and
 in the app under *Help ▸ KinetusLab.jl manual*) explains the package step by step, with checked examples and
 figures, and has a reference of every exported function. Rebuild it with `julia --project=examples docs/make.jl`.
