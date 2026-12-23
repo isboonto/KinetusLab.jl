@@ -4,7 +4,7 @@
 > `using MuJoCoLab` keep working for now: the `compat/MuJoCoLab` package (in the `examples` and `pluto` environments)
 > re-exports everything and prints a one-line reminder.
 
-> **Version 1.0.0-beta.1: the API freeze.** The names that stay fixed through 1.x are listed in the manual's chapter
+> **Version 1.0.0-beta.2: the API freeze.** The names that stay fixed through 1.x are listed in the manual's chapter
 > *Stable API* (`Plant`, `simulate`, `animate!`, `linearize`, `PID`, `StateFeedback`, `DiscreteController`, `frf`/`FRF`,
 > `write_csv`, `lab_model`/`lab_design`, `connect_lab`, the plot recipes). The generic low-level names `Model`, `Data`,
 > `step!`, `reset!`, `field` and `sensor` are no longer exported (they clash with ModelingToolkit, the SciML packages
@@ -389,7 +389,8 @@ end
 
 Signal-block fields that use a parameter are Julia expressions in the file (`Gain = (1/P_k) * F`); mechanism fields
 (masses, springs, dampers, lengths, offsets) are written back into the plant's MJCF, which is compiled again and
-copied into `p.model` (its time step and integrator stay). The run is the same, bit for bit, as `lab_design` with
+the values that change are copied into `p.model` (what you set there with `set_param!`, and its time step and
+integrator, stay). The run is the same, bit for bit, as `lab_design` with
 those values; `p.model.changes` lists them ("k 8 → 20"). A field the file cannot recompute (one set inside a masked
 subsystem, an MPC design, a rotation angle) is an error that names it and points to `lab_design`.
 

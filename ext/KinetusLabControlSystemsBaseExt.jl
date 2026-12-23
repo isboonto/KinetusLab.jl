@@ -18,21 +18,31 @@ ss(lin::KinetusLab.LinearModel; discrete::Bool = false) =
 # ---- WP46 (F254): tf(lin) without the finite-difference residue ----
 # A linearisation by finite differences leaves coefficients of ~1e-14 where the exact model has 0:
 # `tf(ss(lin))` then has a zero at ~1e14-1e16 rad/s (a phase of +270°, PM = 414°, axes to 1e21)
-# and s ≈ 0 pole-zero pairs that `minreal` does not cancel. The app's rule (`clean_num`): drop the
-# coefficients below 1e-7·max at the high-order end, set those below 1e-9·max at the low end to
-# 0, then cancel the zeros that sit on poles (relative tolerance 1e-4, as the app's `minreal`).
+# and s ≈ 0 pole-zero pairs that `minreal` does not cancel. The app's rule (`clean_num`): a numerator
+# coefficient is noise when it is small (1e-7 at the high-order end, 1e-10 further on) beside the
+# largest one and also beside the denominator's of the same power. The denominator is rebuilt from the
+# eigenvalues of A (its leading 1 is small beside a stiff model's other coefficients, but no noise),
+# those within rounding of 0 set to 0. Then the zeros that sit on poles are cancelled (relative
+# tolerance 1e-4, as the app's `minreal`).
 
 # coefficients, highest power first
-function clean_poly(c::AbstractVector{<:Real})
-    c = Float64.(collect(c))
+function clean_num(num::AbstractVector{<:Real}, den)
+    c = Float64.(collect(num))
     m = maximum(abs, c; init = 0.0)
     m == 0 && return [0.0]
-    c = c[findfirst(x -> abs(x) >= 1e-7 * m, c):end]
-    for k in length(c):-1:2
-        abs(c[k]) < 1e-9 * m || break
-        c[k] = 0.0
-    end
-    c
+    env = poly_from_roots([-max(abs(p), 1.0) for p in poly_roots(den)])     # den without cancellation
+    k = length(env) - length(c)
+    e(i) = 1 <= i + k <= length(env) ? env[i+k] : 1.0
+    r = maximum(abs(c[i]) / e(i) for i in eachindex(c))
+    noise(i, tol) = abs(c[i]) < tol * m && (abs(c[i]) / e(i) < tol * r || abs(c[i]) < 1e-4 * tol * e(i))
+    first = something(findfirst(i -> !noise(i, 1e-7), eachindex(c)), length(c))
+    [noise(i, 1e-10) ? 0.0 : c[i] for i in first:length(c)]
+end
+
+# the characteristic polynomial from the poles; those within rounding of 0 are 0
+function char_poly(poles)
+    tol = 10 * sqrt(eps() * maximum(abs, poles; init = 1.0))
+    poly_from_roots([abs(p) < tol ? zero(p) : p for p in poles])
 end
 
 function poly_roots(c)
@@ -77,9 +87,9 @@ end
     tf(lin::LinearModel; discrete = false)
 
 The linearised plant as a ControlSystems transfer function (MATLAB `tf(linsys)` and `minreal`),
-cleaned of the finite-difference residue as the app's pages are: numerator and denominator
-coefficients below 1e-7·max at the high-order end are dropped and those below 1e-9·max at the
-low end set to 0, then zeros that sit on poles are cancelled (relative tolerance 1e-4). Use
+cleaned of the finite-difference residue as the app's pages are: numerator coefficients that are
+rounding noise are dropped, the denominator is the characteristic polynomial of A, then zeros that
+sit on poles are cancelled (relative tolerance 1e-4). Use
 `tf(lin)`, not `tf(ss(lin))`: the latter keeps terms like −2·10⁻¹⁴ s³, a zero near 10¹⁴ rad/s that
 makes `margin` report PM = 414°. `discrete = true` gives the ZOH model over the physics step.
 """
@@ -88,9 +98,11 @@ function tf(lin::KinetusLab.LinearModel; discrete::Bool = false)
     ny, nu = size(G)
     nums = [Float64[] for _ in 1:ny, _ in 1:nu]
     dens = [Float64[] for _ in 1:ny, _ in 1:nu]
+    den = char_poly(eigvals(discrete ? lin.Ad : lin.A))
     for i in 1:ny, j in 1:nu
         g = G.matrix[i, j]
-        nums[i, j], dens[i, j] = minreal_poly(clean_poly(numvec(g)), clean_poly(denvec(g)))
+        num = numvec(g) ./ denvec(g)[1]
+        nums[i, j], dens[i, j] = minreal_poly(clean_num(num, den), den)
     end
     discrete ? tf(nums, dens, lin.dt) : tf(nums, dens)
 end

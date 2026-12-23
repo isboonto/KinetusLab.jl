@@ -173,7 +173,12 @@ An independent copy of a compiled model (`mj_copyModel`).
 function Base.copy(m::Model)
     p = c_copy_model(m.ptr)
     p == C_NULL && error("mj_copyModel failed")
-    Model(p, m.path, m.sha1, m.xml, copy(m.changes), m.origin)
+    m2 = Model(p, m.path, m.sha1, m.xml, copy(m.changes), m.origin)
+    # what a controller file's make(p, Ts; k = 20) has set in it (set_mechanism!)
+    for dict in (MECH_APPLIED, PARAM_NOTES)
+        haskey(dict, m) && (dict[m2] = deepcopy(dict[m]))
+    end
+    m2
 end
 
 """

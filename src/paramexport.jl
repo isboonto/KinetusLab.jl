@@ -51,13 +51,47 @@ function mech_line(l, vals, vals0)
     String(take!(io))
 end
 
+# the model's MJCF text, compiled next to the model's file so meshes it names are found
+function compile_mjcf(m::Model, xml::AbstractString)
+    dir = isempty(m.path) ? tempdir() : dirname(m.path)
+    path = joinpath(isdir(dir) ? dir : tempdir(), ".kinetuslab_params_$(getpid())_$(rand(UInt32)).xml")
+    try
+        write(path, xml)
+        q, msg = c_loadxml(path)
+        q == C_NULL && error("make: MuJoCo could not compile the model with these parameters:\n$msg")
+        Model(q, "", "", String(xml))
+    finally
+        rm(path; force = true)
+    end
+end
+
+# Take into `m` every number that differs between the compiled models `was` and `now` (8 bytes at a
+# time: the options and statistics, then the arrays); true when `m` held values of its own (set_param!),
+# so MuJoCo's derived constants must be computed again.
+function merge_model!(m::Model, was::Model, now::Model)
+    o1, o2 = MODEL_FIELDS[:opt][1], MODEL_FIELDS[:buffer][1]
+    buf(x) = Ptr{UInt64}(rawfield(x.ptr, MODEL_FIELDS, :buffer))
+    own = false
+    for (f, n) in ((x -> Ptr{UInt64}(x.ptr + o1), (o2 - o1) ÷ 8), (buf, Int(rawfield(m.ptr, MODEL_FIELDS, :nbuffer)) ÷ 8))
+        GC.@preserve m was now begin
+            pm, pw, pn = f(m), f(was), f(now)
+            for i in 1:n
+                w, x, v = unsafe_load(pw, i), unsafe_load(pn, i), unsafe_load(pm, i)
+                own |= v != w
+                w == x || unsafe_store!(pm, x, i)
+            end
+        end
+    end
+    own
+end
+
 """
     set_mechanism!(p, name, lines, vals, vals0, changes)
 
 Used by controller files that KinetusLab writes (`make(p, Ts; k = 20)`): set the mechanism fields
 that follow the model parameters to `vals` (`vals0`: their values in the file). The lines of the
-model's MJCF that hold them are rewritten, the MJCF is compiled again, and the result is copied into
-`p.model`, whose time step, integrator and option flags are kept. `changes` ("k 8 → 20") go into
+model's MJCF that hold them are rewritten and the MJCF is compiled again; the values that changed are
+copied into `p.model`, which keeps everything set in Julia (`set_param!`, `set_option!`). `changes` ("k 8 → 20") go into
 `p.model.changes`, replacing those of an earlier call. The result equals the model that KinetusLab
 builds with those parameter values, to round-off.
 """
@@ -77,28 +111,13 @@ function set_mechanism!(p::Plant, name::AbstractString, lines, vals, vals0, chan
                             "build the plant from $name.xml")
             xml = replace(xml, old => mech_line(l, new, v0))
         end
-        # compile next to the model's file, so meshes it names are found
-        dir = isempty(m.path) ? tempdir() : dirname(m.path)
-        path = joinpath(isdir(dir) ? dir : tempdir(), ".kinetuslab_params_$(getpid())_$(rand(UInt32)).xml")
-        nm = try
-            write(path, xml)
-            q, msg = c_loadxml(path)
-            q == C_NULL && error("make: MuJoCo could not compile the model with these parameters:\n$msg")
-            Model(q, "", "", xml)
-        finally
-            rm(path; force = true)
-        end
+        was, now = compile_mjcf(m, m.xml), compile_mjcf(m, xml)
         for k in (:nq, :nv, :nu, :na, :nbody, :njnt, :ngeom, :nsensor, :nsensordata, :nbuffer)
-            Int(rawfield(nm.ptr, MODEL_FIELDS, k)) == Int(rawfield(m.ptr, MODEL_FIELDS, k)) ||
+            Int(rawfield(now.ptr, MODEL_FIELDS, k)) == Int(rawfield(m.ptr, MODEL_FIELDS, k)) ||
                 error("make: the model parameters changed the structure of the mechanism ($k): use lab_design(\"$name\"; …)")
         end
-        # the plant's own options stay (a time step or integrator set in Julia)
-        opts = [(k, unsafe_load(Ptr{OPTION_FIELDS[k][2]}(m.ptr + MODEL_FIELDS[:opt][1] + OPTION_FIELDS[k][1])))
-                for k in (:timestep, :integrator, :disableflags, :enableflags) if haskey(OPTION_FIELDS, k)]
-        c_copy_model_into(m.ptr, nm.ptr)
-        for (k, v) in opts
-            unsafe_store!(Ptr{OPTION_FIELDS[k][2]}(m.ptr + MODEL_FIELDS[:opt][1] + OPTION_FIELDS[k][1]), v)
-        end
+        # only the values the parameters change: what set_param! or set_option! set in Julia stays
+        merge_model!(m, was, now) && set_const!(m)
         m.xml = xml
         m.sha1 = bytes2hex(SHA.sha1(xml))
         applied[name] = new

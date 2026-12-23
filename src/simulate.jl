@@ -162,8 +162,9 @@ function simulate(p::Plant, controller = nothing; T::Real, Ts::Union{Real, Nothi
     # mj_step leaves sensordata at the state *before* the step; recompute it at the current
     # state so the controller sees y(t_k) (costs one extra mj_forward per step)
     fresh = any(o -> o.kind === :sensor, p.outputs)
+    t0 = sim_time(d)
     for k in 1:N
-        tk = sim_time(d)
+        tk = snap_time(t0 + (k - 1) * dt)   # not MuJoCo's running sum of dt: 0.7 s, not 0.7000000000000005
         fresh && k > 1 && c_forward(m.ptr, d.ptr)
         y = read_outputs(p, d)
         ym = y
@@ -249,6 +250,17 @@ function simulate(p::Plant, controller = nothing; T::Real, Ts::Union{Real, Nothi
     info["input_units"] = input_units(p)
     SimResult(t[1:N], Y[1:N, :], U[1:N, :], Q[1:N, :], V[1:N, :], output_labels(p), input_labels(p),
               measuring ? YM[1:N, :] : YM, info, single ? UA[1:N, :] : UA)
+end
+
+"""
+    KinetusLab.snap_time(t)
+
+The time of a sample as its decimal number (0.7000000000000001 → 0.7), so `t >= 0.7` is true at the
+sample at 0.7 s. KinetusLab rounds the times of its runs the same way.
+"""
+function snap_time(t::Real)
+    q = abs(t) < 4000 ? 1e12 : 1e9
+    abs(t) < 4e6 ? round(t * q) / q : Float64(t)
 end
 
 "A control MuJoCo does not take (mjMAXVAL): it zeroes every control then (mjWARN_BADCTRL)."

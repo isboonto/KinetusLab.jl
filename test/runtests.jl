@@ -577,6 +577,21 @@ end
         @test ControlSystemsBase.numvec(Gf.matrix[2, 1]) ≈ [-99.97, 0.0] rtol = 1e-3   # θ: −99.97 s / (s³ + …)
         @test length(ControlSystemsBase.denvec(Gf.matrix[2, 1])) == 4
         @test ControlSystemsBase.tf(linearize(Plant(joinpath(MODELS, "furuta.xml"))); discrete = true).Ts ≈ 0.001 rtol = 1e-9
+        # B5: a stiff model keeps every pole (the leading 1 of the denominator is small beside k², not noise)
+        for k in (1000, 10000, 1000000)
+            stiff = """<mujoco><option timestep="0.0001" gravity="0 0 0"/><worldbody>
+              <body><joint name="a" type="slide" axis="1 0 0" stiffness="$k" damping="1"/>
+              <geom type="box" size=".1 .1 .1" mass="1" contype="0" conaffinity="0"/>
+              <body pos="1 0 0"><joint name="b" type="slide" axis="1 0 0" stiffness="$k" damping="1"/>
+              <geom type="box" size=".1 .1 .1" mass="1" contype="0" conaffinity="0"/></body></body></worldbody>
+              <actuator><motor name="F" joint="a"/></actuator><sensor><jointpos name="x" joint="a"/></sensor></mujoco>"""
+            ls = linearize(Plant(load_model_string(stiff)))
+            Gs = ControlSystemsBase.tf(ls)
+            key(z) = (round(imag(z); digits = 3), real(z))
+            @test sort(ControlSystemsBase.poles(Gs); by = key) ≈ sort(ComplexF64.(eigvals(ls.A)); by = key) rtol = 1e-6
+            @test ControlSystemsBase.freqresp(Gs, 20.0)[1] ≈ ControlSystemsBase.freqresp(ControlSystemsBase.ss(ls), 20.0)[1] rtol = 1e-6
+            @test length(ControlSystemsBase.numvec(Gs.matrix[1, 1])) == 3      # force → position: two zeros
+        end
         # RS's arm (frictionless): C·tf(lin)[1,1] has the state-space loop's margins, not PM = 414°
         arm = with_params(load_model(joinpath(@__DIR__, "data", "arm_flat.xml")); dof_frictionloss = ["Shoulder" => 0.0, "Elbow" => 0.0])
         la = linearize(Plant(arm; outputs = :state))
@@ -902,6 +917,38 @@ end
         @test_throws ArgumentError prbs(30; Ts = 1)
     end
 
+    @testset "make's parameters keep what Julia set (B6), sample times (B11)" begin
+        msd(k, m) = """<mujoco><option timestep="0.001"/><worldbody><body name="b">
+        <joint name="x" type="slide" axis="1 0 0" stiffness="$k" damping="0.5"/>
+        <geom type="box" size=".1 .1 .1" mass="$m" contype="0" conaffinity="0"/></body></worldbody>
+        <actuator><motor name="F" joint="x"/></actuator><sensor><jointpos name="x" joint="x"/></sensor></mujoco>"""
+        lines = [(old = "stiffness=\"8.0\"", parts = ["stiffness=\"", "\""], nums = [(8.0, [(1, 1.0)])]),
+                 (old = "mass=\"2.0\"", parts = ["mass=\"", "\""], nums = [(2.0, [(2, 1.0)])])]
+        set(p, k, m) = KinetusLab.set_mechanism!(p, "msd", lines, [k, m], [8.0, 2.0], ["k 8 → $k"])
+        val(p, f, i = 1) = KinetusLab.field(p.model, f)[i]
+        p = Plant(load_model_string(msd(8.0, 2.0)))
+        set_param!(p.model, :opt_gravity, [0, 0, -1.62])
+        set_param!(p.model, :dof_damping, "x", 3.0)
+        set(p, 20.0, 2.0)
+        @test val(p, :jnt_stiffness) == 20 && val(p, :dof_damping) == 3 && KinetusLab.field(p.model, :opt_gravity) == [0, 0, -1.62]
+        # a copy knows the parameters it was made with
+        q = with_params(p; dof_damping = "x" => 4.0)
+        set(q, 8.0, 5.0)
+        @test val(q, :jnt_stiffness) == 8 && val(q, :body_mass, 2) == 5 && val(q, :dof_damping) == 4
+        @test val(p, :jnt_stiffness) == 20 && val(p, :body_mass, 2) == 2
+        # back at the file's values; the result is the model compiled with those numbers
+        set(p, 8.0, 5.0)
+        r = Plant(load_model_string(msd(8.0, 5.0)))
+        set_param!(r.model, :opt_gravity, [0, 0, -1.62])
+        set_param!(r.model, :dof_damping, "x", 3.0)
+        same(f) = KinetusLab.field(p.model, f) ≈ KinetusLab.field(r.model, f)
+        @test all(same, (:body_mass, :body_inertia, :body_subtreemass, :jnt_stiffness, :dof_damping, :dof_invweight0, :actuator_acc0))
+        @test simulate(p, step_input(1.0); T = 1.0).y ≈ simulate(r, step_input(1.0); T = 1.0).y
+        # the times are k·dt as decimals: a step at 0.7 s is seen at the sample 0.7 s
+        t = simulate(r, step_input(1.0); T = 5.0).t
+        @test t == [k / 1000 for k in 0:5000]
+    end
+
     @testset "diagram model parameters from Julia (WP53)" begin
         src = normpath(joinpath(@__DIR__, "..", "..", "mujoco_lab_rs", "tests", "data", "msd_params.scape.json"))
         if lab_exe() === nothing || !isfile(src)
@@ -1110,7 +1157,7 @@ end
         @test filter(!startswith("#"), readlines(p3)) == body
         @test readline(write_csv(tempname() * ".csv", simulate(pc; T = 0.01); meta = false)) == "t,x,theta,force"
         @test occursin("KinetusLab.jl $(pkgversion(KinetusLab)) (MuJoCo", head[1])
-        @test pkgversion(KinetusLab) == v"1.0.0-beta.1"
+        @test pkgversion(KinetusLab) == v"1.0.0-beta.2"
     end
 
     @testset "run provenance (WP32: F193, F195, F196, F199)" begin
