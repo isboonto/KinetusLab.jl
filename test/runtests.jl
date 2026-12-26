@@ -1170,7 +1170,7 @@ end
         @test filter(!startswith("#"), readlines(p3)) == body
         @test readline(write_csv(tempname() * ".csv", simulate(pc; T = 0.01); meta = false)) == "t,x,theta,force"
         @test occursin("KinetusLab.jl $(pkgversion(KinetusLab)) (MuJoCo", head[1])
-        @test pkgversion(KinetusLab) == v"1.0.0-beta.2"
+        @test pkgversion(KinetusLab) == v"1.0.0-beta.3"
     end
 
     @testset "run provenance (WP32: F193, F195, F196, F199)" begin

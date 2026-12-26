@@ -1,6 +1,6 @@
 name = "KinetusLab"
 uuid = "cc489d02-1454-4d71-aeb5-9c50dc3e782a"
-version = "1.0.0-beta.2"
+version = "1.0.0-beta.3"
 authors = ["Sudchai Boonto"]
 
 [deps]

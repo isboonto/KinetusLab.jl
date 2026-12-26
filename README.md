@@ -4,7 +4,7 @@
 > `using MuJoCoLab` keep working for now: the `compat/MuJoCoLab` package (in the `examples` and `pluto` environments)
 > re-exports everything and prints a one-line reminder.
 
-> **Version 1.0.0-beta.2: the API freeze.** The names that stay fixed through 1.x are listed in the manual's chapter
+> **Version 1.0.0-beta.3: the API freeze.** The names that stay fixed through 1.x are listed in the manual's chapter
 > *Stable API* (`Plant`, `simulate`, `animate!`, `linearize`, `PID`, `StateFeedback`, `DiscreteController`, `frf`/`FRF`,
 > `write_csv`, `lab_model`/`lab_design`, `connect_lab`, the plot recipes). The generic low-level names `Model`, `Data`,
 > `step!`, `reset!`, `field` and `sensor` are no longer exported (they clash with ModelingToolkit, the SciML packages

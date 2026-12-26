@@ -68,7 +68,7 @@ figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 .printtoc .l1 { font-weight: 600; margin-top: 6px; } .printtoc .l2 { padding-left: 18px; font-size: 10pt; }
 </style></head>
 <body>
-<nav id="toc"><div class="title">KinetusLab.jl</div><div class="sub">Manual · version 1.0.0-beta.2 · MuJoCo 4.1.0</div>
+<nav id="toc"><div class="title">KinetusLab.jl</div><div class="sub">Manual · version 1.0.0-beta.3 · MuJoCo 4.1.0</div>
 <a class="l1" href="#ch0">About this manual</a>
 <a class="l1" href="#ch1">1 Getting started</a>
 <a class="l2" href="#s1-1">1.1 Where to write Julia</a>
@@ -87,8 +87,9 @@ figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 <a class="l2" href="#s3-4">3.4 Initial state</a>
 <a class="l2" href="#s3-5">3.5 Disturbances, noise and delay</a>
 <a class="l2" href="#s3-6">3.6 When a run diverges</a>
-<a class="l2" href="#s3-7">3.7 Following a run as it happens</a>
-<a class="l2" href="#s3-8">3.8 Saving a run</a>
+<a class="l2" href="#s3-7">3.7 When a cart reaches the end of its track</a>
+<a class="l2" href="#s3-8">3.8 Following a run as it happens</a>
+<a class="l2" href="#s3-9">3.9 Saving a run</a>
 <a class="l1" href="#ch4">4 Linear models</a>
 <a class="l2" href="#s4-1">4.1 Linearising a plant</a>
 <a class="l2" href="#s4-2">4.2 What a <code>LinearModel</code> holds</a>
@@ -159,7 +160,7 @@ figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 </nav>
 <main>
 <div class="cover"><div class="big">KinetusLab.jl manual</div>
-<div class="meta">Julia package version 1.0.0-beta.2 · MuJoCo 4.1.0 · Julia 1.13.5 · built 2026-12-23</div>
+<div class="meta">Julia package version 1.0.0-beta.3 · MuJoCo 4.1.0 · Julia 1.13.5 · built 2026-12-26</div>
 <div class="meta">by Sudchai Boonto · text and examples CC BY 4.0, code MIT</div></div>
 <div class="printtoc"><h2>Contents</h2><div class="l1"><a href="#ch0">About this manual</a></div>
 <div class="l1"><a href="#ch1">1 Getting started</a></div>
@@ -179,8 +180,9 @@ figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 <div class="l2"><a href="#s3-4">3.4 Initial state</a></div>
 <div class="l2"><a href="#s3-5">3.5 Disturbances, noise and delay</a></div>
 <div class="l2"><a href="#s3-6">3.6 When a run diverges</a></div>
-<div class="l2"><a href="#s3-7">3.7 Following a run as it happens</a></div>
-<div class="l2"><a href="#s3-8">3.8 Saving a run</a></div>
+<div class="l2"><a href="#s3-7">3.7 When a cart reaches the end of its track</a></div>
+<div class="l2"><a href="#s3-8">3.8 Following a run as it happens</a></div>
+<div class="l2"><a href="#s3-9">3.9 Saving a run</a></div>
 <div class="l1"><a href="#ch4">4 Linear models</a></div>
 <div class="l2"><a href="#s4-1">4.1 Linearising a plant</a></div>
 <div class="l2"><a href="#s4-2">4.2 What a <code>LinearModel</code> holds</a></div>
@@ -503,7 +505,9 @@ size(rn.y), size(rn.ym)</code></pre>
 </div>
 <h2 id="s3-6"><span class="num">3.6</span> When a run diverges</h2>
 <p>When the state becomes NaN or infinite, or the accelerations become huge, MuJoCo resets the simulation. <code>simulate</code> then stops at the last good sample and warns once &#40;&quot;MuJoCo reset the simulation at t &#61; … s&quot;&#41;. Pass <code>on_diverge &#61; :error</code> to get an exception instead, for example in a Monte-Carlo loop where a failed run must not go unnoticed.</p>
-<h2 id="s3-7"><span class="num">3.7</span> Following a run as it happens</h2>
+<h2 id="s3-7"><span class="num">3.7</span> When a cart reaches the end of its track</h2>
+<p>The cart-pole runs on a track that ends at x &#61; ±5.86 m. A run stops there with a warning, as in the app, because the equations do not describe hitting the end. <code>track_end &#61; :ignore</code> lets the cart run on. Your own model can mark a track too, with <code>&lt;custom&gt;&lt;numeric name&#61;&quot;travel_x&quot; data&#61;&quot;-5.86 5.86&quot;/&gt;&lt;/custom&gt;</code> for a joint named <code>x</code>.</p>
+<h2 id="s3-8"><span class="num">3.8</span> Following a run as it happens</h2>
 <ul>
 <li><p><code>record &#61; &#40;t, y, u&#41; -&gt; …</code> is called at every physics step with the outputs and the applied inputs.</p>
 </li>
@@ -512,11 +516,11 @@ size(rn.y), size(rn.ym)</code></pre>
 <li><p><code>animate&#33;&#40;lab, p, controller; T&#41;</code> shows the run live in the KinetusLab app &#40;chapter 8&#41;.</p>
 </li>
 </ul>
-<h2 id="s3-8"><span class="num">3.8</span> Saving a run</h2>
+<h2 id="s3-9"><span class="num">3.9</span> Saving a run</h2>
 <p><code>write_csv&#40;r, &quot;run.csv&quot;&#41;</code> writes <code>t</code>, the outputs and the inputs &#40;and the applied forces and measured outputs when they differ&#41;, with numbers that read back exactly. The file starts with <code>#</code> lines that say how the run was made:</p>
 <pre class="code"><code>path = write_csv(rn, joinpath(tempdir(), <span class="str">&quot;run.csv&quot;</span>))
 print(join(first(readlines(path), <span class="nb">7</span>), <span class="str">&quot;\n&quot;</span>))</code></pre>
-<pre class="output"><code># KinetusLab.jl 1.0.0-beta.2 (MuJoCo 4.1.0) · model msd (sha1 4414ee5a861814bd19b60dcf6376b830734d0423) · h = 0.001 s · Ts = 0.001 s · integrator RK4 · record every step · 2026-12-22 19:21 UTC
+<pre class="output"><code># KinetusLab.jl 1.0.0-beta.3 (MuJoCo 4.1.0) · model msd (sha1 4414ee5a861814bd19b60dcf6376b830734d0423) · h = 0.001 s · Ts = 0.001 s · integrator RK4 · record every step · 2026-12-26 15:03 UTC
 # controller: function · input disturbance: given (function)
 # noise σ = 0.001 · rng: seed 7 (Xoshiro)
 # initial state: qpos = [0.0] · qvel = [0.0]
@@ -1277,6 +1281,7 @@ Plant(path; kw...)</code></pre>
 </ul>
 <p>With <code>noise &#61; 0</code>, no <code>output_disturbance</code> and <code>delay &#61; 0</code> the run is bit-identical to one without them. <code>callback&#40;t, d&#41;</code> is called at every physics step with the time and the <code>KinetusLab.Data</code> &#40;e.g. to show it live: see <a href="#ref-animate_bang"><code>animate&#33;</code></a>&#41;; when it returns <code>:stop</code> the simulation ends there. <code>record&#40;t, y, u&#41;</code> is called at every physics step with the outputs and the applied inputs &#40;before <code>callback</code>&#41;, e.g. to plot them while the simulation runs. The initial state is the model&#39;s <code>qpos0</code> &#40;or a keyframe&#41;, overridden by <code>qpos</code>/<code>qvel</code>/<code>act</code>; <code>info</code> records the one used &#40;<code>qpos0</code>, <code>qvel0</code>&#41;. <code>note &#61; &quot;LQR, Q &#61; I&quot;</code> adds a line of your own to <code>info</code> and the CSV header.</p>
 <p>When the run diverges &#40;NaN/Inf or huge accelerations&#41;, MuJoCo resets the simulation: the result then stops at the last good sample, and <code>on_diverge &#61; :warn</code> &#40;default&#41; gives one warning, <code>on_diverge &#61; :error</code> throws instead &#40;useful in Monte-Carlo scripts&#41;. The same holds when the controller returns a control MuJoCo would ignore &#40;non-finite or |u| &gt; 1e10: MuJoCo zeroes every control and runs on, so the loop is no longer closed&#41;, and when a <code>BlockController</code>&#39;s state or probe signal blows up &#40;non-finite or &gt; 1e12&#41;, as KinetusLab&#39;s ▶ Run does.</p>
+<p>A cart on a drawn track &#40;the cart-poles: the model has a <code>&lt;numeric name&#61;&quot;travel_x&quot; data&#61;&quot;-5.86 5.86&quot;/&gt;</code>&#41; ends the run, with a warning, where it would leave the track, as in the app. <code>track_end &#61; :ignore</code> lets it run on.</p>
 
 
 </div>
