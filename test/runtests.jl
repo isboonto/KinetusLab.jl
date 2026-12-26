@@ -315,6 +315,19 @@ end
         @test length(simulate(p, (t, y) -> [1.0]; T = 0.1).t) == 101   # a run that does not diverge is unchanged
     end
 
+    @testset "a run ends at the end of the cart-pole's track" begin
+        p = Plant(joinpath(MODELS, "cartpole.xml"))
+        for F in (5.0, -5.0)
+            res = @test_logs (:warn, r"x reached the end of its track \(-?5.86 m\) at t = ") match_mode = :any simulate(p, (t, y) -> [F]; T = 4.0)
+            free = simulate(p, (t, y) -> [F]; T = 4.0, track_end = :ignore)
+            n = length(res.t)
+            @test length(free.t) == 2001 && abs(res["x"][end]) <= 5.86 < abs(free["x"][n + 1])
+            @test res["x"] == free["x"][1:n] && res["theta"] == free["theta"][1:n]
+        end
+        @test length(simulate(p; T = 0.1, qpos = [7.0, 0.0]).t) == 51     # a start beyond the end runs on
+        @test_throws ArgumentError simulate(p; T = 0.1, track_end = :no)
+    end
+
     @testset "an ignored control or a block blow-up stops the run (F170, F171)" begin
         # the msd with a wrong-sign P controller: u grows past 1e10, which MuJoCo would zero (BADCTRL)
         p = Plant(joinpath(MODELS, "msd.xml"))

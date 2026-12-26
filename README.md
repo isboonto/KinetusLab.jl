@@ -93,6 +93,9 @@ When a run diverges (NaN/Inf or huge accelerations), MuJoCo resets the simulatio
 then stops at the last good sample and warns once ("MuJoCo reset the simulation at t = … s").
 Pass `on_diverge = :error` to get an exception instead, e.g. in a Monte-Carlo loop.
 
+The cart-pole runs on a track that ends at x = ±5.86 m: a run stops there with a warning, as in the app
+(`track_end = :ignore` lets it run on). The equations are those of a free cart, without an end stop.
+
 ### Choosing the ports
 
 ```julia

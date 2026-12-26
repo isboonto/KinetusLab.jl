@@ -134,6 +134,12 @@ When the state becomes NaN or infinite, or the accelerations become huge, MuJoCo
 stops at the last good sample and warns once ("MuJoCo reset the simulation at t = … s"). Pass `on_diverge = :error`
 to get an exception instead, for example in a Monte-Carlo loop where a failed run must not go unnoticed.
 
+## When a cart reaches the end of its track
+
+The cart-pole runs on a track that ends at x = ±5.86 m. A run stops there with a warning, as in the app, because the
+equations do not describe hitting the end. `track_end = :ignore` lets the cart run on. Your own model can mark a track
+too, with `<custom><numeric name="travel_x" data="-5.86 5.86"/></custom>` for a joint named `x`.
+
 ## Following a run as it happens
 
 - `record = (t, y, u) -> …` is called at every physics step with the outputs and the applied inputs.

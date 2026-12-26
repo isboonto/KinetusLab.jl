@@ -1,24 +1,86 @@
-<!-- Cart-pole: a 1 kg cart on a rail with a 0.1 kg, 1 m uniform pole (KinetusLab, Julia edition). -->
+<!-- Cart-pole: a 1 kg cart on a rail with a 0.1 kg, 1 m uniform pole (KinetusLab, Julia edition).
+     Drawn like the lab rig in the KinetusLab app. The motion comes from the <joint>, <inertial> and <motor> lines
+     only; every <geom> is look (no contacts, no mass), so you can change or delete any of them. -->
 <mujoco model="cartpole">
   <compiler angle="radian" inertiafromgeom="false"/>
   <option timestep="0.002" integrator="RK4" gravity="0 0 -9.81"/>
   <default>
     <joint damping="0"/>
     <geom contype="0" conaffinity="0"/>
+    <!-- group 1: scenery that the app's 3-D view does not zoom out for -->
+    <default class="track"><geom group="1" material="black"/></default>
   </default>
+  <visual>
+    <global offwidth="2048" offheight="2048"/>
+    <quality shadowsize="4096"/>
+    <headlight ambient=".35 .35 .35" diffuse=".5 .5 .5"/>
+  </visual>
+  <statistic extent="3"/>
+  <!-- where the cart (0.14 m to each side) meets the ends of the track: a run ends there -->
+  <custom><numeric name="travel_x" data="-5.86 5.86"/></custom>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1=".96 .97 1" rgb2=".78 .82 .9" width="256" height="256"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1=".93 .93 .93" rgb2=".84 .85 .88" width="512" height="512"/>
+    <material name="floor" texture="grid" texrepeat="1.6667 1.6667" texuniform="true"/>
+    <material name="steel" rgba=".72 .74 .78 1" specular=".9" shininess=".8"/>
+    <material name="beam" rgba=".62 .64 .67 1" specular=".5" shininess=".4"/>
+    <material name="black" rgba=".09 .09 .1 1" specular=".4" shininess=".5"/>
+    <!-- black and white fields of 0.1 m: one pattern, because every extra <geom> costs simulation time -->
+    <texture name="scale" type="2d" builtin="checker" rgb1=".96 .96 .93" rgb2=".09 .09 .1" width="256" height="256"/>
+    <material name="scale" texture="scale" texrepeat="5 5" texuniform="true" specular=".1"/>
+    <material name="blue" rgba=".16 .44 .84 1"/>
+    <material name="orange" rgba=".92 .42 .12 1"/>
+  </asset>
   <worldbody>
-    <light pos="0 0 3"/>
-    <geom name="floor" type="plane" size="3 1 0.1" rgba="0.8 0.8 0.8 1" pos="0 0 -0.1"/>
-    <geom name="rail" type="capsule" fromto="-2.5 0 0 2.5 0 0" size="0.01" rgba="0.4 0.4 0.4 1"/>
+    <light pos="0 -2 4" dir="0 0.4 -1" diffuse=".7 .7 .7" castshadow="true"/>
+    <!-- the floor lies below the hanging pole -->
+    <geom name="floor" type="plane" size="9 5 .1" pos="0 0 -1.2" material="floor"/>
+    <frame childclass="track">
+      <!-- two shafts, the beam below them, and the scale with fields of 0.1 m -->
+      <geom type="cylinder" fromto="-6 -.06 -.055 6 -.06 -.055" size=".009" material="steel"/>
+      <geom type="cylinder" fromto="-6 .06 -.055 6 .06 -.055" size=".009" material="steel"/>
+      <geom name="rail" type="box" size="6 .075 .016" pos="0 0 -.092" material="beam"/>
+      <geom type="box" size="6 .0015 .012" pos="0 -.0765 -.092" material="scale"/>
+      <geom type="box" size=".02 .11 .05" pos="-6.02 0 -.075"/>
+      <geom type="box" size=".02 .11 .05" pos="6.02 0 -.075"/>
+      <!-- the trestles -->
+      <replicate count="4" offset="3 0 0">
+        <geom type="box" size=".03 .07 .008" pos="-4.5 0 -.116"/>
+        <geom type="capsule" fromto="-4.5 -.05 -.124 -4.5 -.2 -1.18" size=".014"/>
+        <geom type="capsule" fromto="-4.5 .05 -.124 -4.5 .2 -1.18" size=".014"/>
+        <geom type="cylinder" fromto="-4.5 -.2 -1.2 -4.5 -.2 -1.18" size=".025"/>
+        <geom type="cylinder" fromto="-4.5 .2 -1.2 -4.5 .2 -1.18" size=".025"/>
+        <geom type="capsule" fromto="-4.5 -.1475 -.823 -4.5 .1475 -.823" size=".009"/>
+      </replicate>
+    </frame>
     <body name="cart" pos="0 0 0">
       <joint name="x" type="slide" axis="1 0 0" range="-2.4 2.4" limited="false"/>
       <inertial pos="0 0 0" mass="1" diaginertia="0.01 0.01 0.01"/>
-      <geom name="cart" type="box" size="0.15 0.1 0.05" rgba="0.2 0.4 0.8 1"/>
+      <geom name="cart" type="box" size=".13 .085 .022" pos="0 0 -.012" material="blue"/>
+      <geom type="box" size=".14 .09 .004" pos="0 0 .014" material="beam"/>
+      <!-- the bearings on the shafts, and the screws of the top plate -->
+      <geom type="box" size=".03 .02 .016" pos="-.09 -.06 -.05" material="black"/>
+      <geom type="box" size=".03 .02 .016" pos="-.09 .06 -.05" material="black"/>
+      <geom type="box" size=".03 .02 .016" pos=".09 -.06 -.05" material="black"/>
+      <geom type="box" size=".03 .02 .016" pos=".09 .06 -.05" material="black"/>
+      <geom type="cylinder" size=".006 .003" pos="-.1125 -.066 .02" material="steel"/>
+      <geom type="cylinder" size=".006 .003" pos="-.1125 .066 .02" material="steel"/>
+      <geom type="cylinder" size=".006 .003" pos=".1125 -.066 .02" material="steel"/>
+      <geom type="cylinder" size=".006 .003" pos=".1125 .066 .02" material="steel"/>
+      <!-- the pole's bearing and shaft, its angle sensor, and the pointer on the scale -->
+      <geom type="box" size=".028 .055 .03" pos="0 -.015 0" material="black"/>
+      <geom type="box" size=".045 .03 .018" pos="0 .045 .036" material="black"/>
+      <geom type="cylinder" fromto="0 -.07 0 0 -.1 0" size=".026" material="steel"/>
+      <geom type="cylinder" fromto="0 -.1 0 0 -.13 0" size=".007" material="steel"/>
+      <geom type="box" size=".003 .0015 .016" pos="0 -.0875 -.045" material="orange"/>
       <body name="pole" pos="0 0 0">
         <!-- theta = 0 is upright; positive tips the pole towards +x -->
         <joint name="theta" type="hinge" axis="0 1 0"/>
         <inertial pos="0 0 0.5" mass="0.1" diaginertia="0.00833333333 0.00833333333 0.000001"/>
-        <geom name="pole" type="capsule" fromto="0 0 0 0 0 1" size="0.02" rgba="0.9 0.5 0.1 1"/>
+        <!-- drawn in front of the cart (y = -0.127 m), so it can swing all the way round -->
+        <geom name="pole" type="cylinder" fromto="0 -.127 0 0 -.127 1" size=".012" material="orange"/>
+        <geom type="cylinder" fromto="0 -.112 0 0 -.144 0" size=".02" material="black"/>
+        <geom type="cylinder" fromto="0 -.127 .985 0 -.127 1.002" size=".016" material="black"/>
       </body>
     </body>
   </worldbody>

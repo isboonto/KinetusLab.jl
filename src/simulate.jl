@@ -121,12 +121,17 @@ then stops at the last good sample, and `on_diverge = :warn` (default) gives one
 controller returns a control MuJoCo would ignore (non-finite or |u| > 1e10: MuJoCo zeroes every
 control and runs on, so the loop is no longer closed), and when a `BlockController`'s state or
 probe signal blows up (non-finite or > 1e12), as KinetusLab's ▶ Run does.
+
+A cart on a drawn track (the cart-poles: the model has a `<numeric name="travel_x" data="-5.86 5.86"/>`)
+ends the run, with a warning, where it would leave the track, as in the app. `track_end = :ignore`
+lets it run on.
 """
 function simulate(p::Plant, controller = nothing; T::Real, Ts::Union{Real, Nothing} = nothing,
                   qpos = nothing, qvel = nothing, act = nothing, keyframe = nothing, disturbance = nothing,
                   callback = nothing, record = nothing, on_diverge::Symbol = :warn,
                   noise = 0.0, rng = nothing, seed::Union{Integer, Nothing} = nothing, output_disturbance = nothing,
-                  delay::Integer = 0, note::AbstractString = "")
+                  delay::Integer = 0, note::AbstractString = "", track_end::Symbol = :stop)
+    track_end in (:stop, :ignore) || throw(ArgumentError("track_end must be :stop or :ignore, not :$track_end"))
     on_diverge in (:warn, :error) || throw(ArgumentError("on_diverge must be :warn or :error, not :$on_diverge"))
     seed !== nothing && rng !== nothing && throw(ArgumentError("give seed or rng, not both"))
     gen = seed !== nothing ? Random.Xoshiro(seed) : something(rng, Random.default_rng())
@@ -163,6 +168,7 @@ function simulate(p::Plant, controller = nothing; T::Real, Ts::Union{Real, Nothi
     # state so the controller sees y(t_k) (costs one extra mj_forward per step)
     fresh = any(o -> o.kind === :sensor, p.outputs)
     t0 = sim_time(d)
+    tracks = track_end === :stop ? travels(m) : Travel[]
     for k in 1:N
         tk = snap_time(t0 + (k - 1) * dt)   # not MuJoCo's running sum of dt: 0.7 s, not 0.7000000000000005
         fresh && k > 1 && c_forward(m.ptr, d.ptr)
@@ -226,6 +232,16 @@ function simulate(p::Plant, controller = nothing; T::Real, Ts::Union{Real, Nothi
             @warn msg
             break
         end
+        # a cart that was on its drawn track and would now leave it (one that started beyond the end runs on)
+        off = findfirst(tr -> tr.lo <= Q[k, tr.q] <= tr.hi && !(tr.lo <= KinetusLab.qpos(d)[tr.q] <= tr.hi), tracks)
+        if off !== nothing
+            N = k
+            tr = tracks[off]
+            stop_at = KinetusLab.qpos(d)[tr.q] > tr.hi ? tr.hi : tr.lo
+            @warn "$(tr.joint) reached the end of its track ($stop_at m) at t = $(round(tk + dt, sigdigits = 4)) s; the result " *
+                  "stops there (track_end = :ignore lets it run on)"
+            break
+        end
     end
     info = run_info(m, dt, every * dt, T)
     measuring && (info["noise"] = σ)
@@ -250,6 +266,26 @@ function simulate(p::Plant, controller = nothing; T::Real, Ts::Union{Real, Nothi
     info["input_units"] = input_units(p)
     SimResult(t[1:N], Y[1:N, :], U[1:N, :], Q[1:N, :], V[1:N, :], output_labels(p), input_labels(p),
               measuring ? YM[1:N, :] : YM, info, single ? UA[1:N, :] : UA)
+end
+
+# how far a joint can go on the track drawn for it: q is its index in qpos
+const Travel = @NamedTuple{joint::String, q::Int, lo::Float64, hi::Float64}
+
+# the tracks the model marks with <custom><numeric name="travel_<joint>" data="lo hi"/></custom>
+function travels(m::Model)
+    n = Int(field(m, :nnumeric))
+    n == 0 && return Travel[]
+    names = names_of(m, 21, n)                 # 21 = mjOBJ_NUMERIC
+    adr, len = model_array(m, :numeric_adr, n), model_array(m, :numeric_size, n)
+    data = model_array(m, :numeric_data, Int(field(m, :nnumericdata)))
+    out = Travel[]
+    for (j, joint) in enumerate(joint_names(m))
+        i = findfirst(==("travel_$joint"), names)
+        (i === nothing || len[i] != 2) && continue
+        lo, hi = data[adr[i] + 1], data[adr[i] + 2]
+        lo < hi && push!(out, (joint = joint, q = model_array(m, :jnt_qposadr, m.njnt)[j] + 1, lo = lo, hi = hi))
+    end
+    out
 end
 
 """
