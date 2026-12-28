@@ -143,8 +143,8 @@ file; 📋 Copy puts it on the clipboard.
 
 | Analysis | File | What the commands do |
 |---|---|---|
-| Response, Whole diagram, Time | `<model>_response.jl` | load the model and the diagram's controller files (`load_model`, `include`), step each source in turn with `simulate`, print the step metrics |
-| Response, Whole diagram, Bode | `<model>_bode.jl` | the same files; at each ω a `simulate` run and a least-squares sine fit, the matrix of gains, `svdvals` for σ |
+| Response, Whole diagram | `<model>_response.jl` | load the model and the diagram's controller files (`load_model`, `include`), step each source in turn with `simulate`, print the step metrics |
+| Frequency response, Whole diagram | `<model>_bode.jl` | the same files; at each ω a `simulate` run and a least-squares sine fit, the matrix of gains, `svdvals` for σ |
 | Linearisation (linear model) | `<model>_linear.jl` | `ss(A, B, C, D)`, then `poles`, `minreal(tf(sys))`, G(0), `tzeros`, the RGA, the PBH test and `c2d` |
 
 The Linearisation commands use ControlSystemsBase, the MATLAB-style toolbox bundled in the `examples`
