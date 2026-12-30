@@ -29,8 +29,10 @@ You need this only when you do not use the Julia that comes with KinetusLab.
 2. Tell the package where MuJoCo 4.1.0's `mujoco.dll` is. It looks in this order:
    1. the `MUJOCO_LIB` environment variable (the full path of the dll);
    2. `MUJOCO_DIR` (the MuJoCo folder, which contains `bin\mujoco.dll`);
-   3. the copy next to the source of the KinetusLab app: `..\mujoco_lab_rs\third_party\mujoco-4.1.0\bin`;
-   4. the KinetusLab install folder, `%ProgramFiles%\KinetusLab`.
+   3. the package's own `lib` folder;
+   4. the copy next to the source of the KinetusLab app: `..\mujoco_lab_rs\third_party\mujoco-4.1.0\bin`;
+   5. an installed KinetusLab: `%LOCALAPPDATA%\Programs\KinetusLab` (installed just for you, the default) or
+      `%ProgramFiles%\KinetusLab`.
 3. Add the package to your environment:
 
 ```julia-norun

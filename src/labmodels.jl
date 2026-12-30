@@ -63,7 +63,7 @@ end
 
 The KinetusLab program that `lab_model(name; params…)` runs: `ENV["MUJOCO_LAB_EXE"]` (Julia Editor sets
 it), else the newest build in the source tree next to this package, else the installed one
-(`Program Files/KinetusLab`).
+(`Program Files/KinetusLab`, or `Programs/KinetusLab` in the user's `%LOCALAPPDATA%`).
 """
 function lab_exe()
     e = get(ENV, "MUJOCO_LAB_EXE", "")

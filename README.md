@@ -46,8 +46,10 @@ This package runs MuJoCo models from Julia and lets you put a Julia controller i
 2. MuJoCo 4.1.0's `mujoco.dll`. The package looks for it in this order:
    1. the `MUJOCO_LIB` environment variable (full path to the dll);
    2. `MUJOCO_DIR` (the MuJoCo folder, which contains `bin\mujoco.dll`);
-   3. the copy vendored in the Rust edition: `..\mujoco_lab_rs\third_party\mujoco-4.1.0\bin`;
-   4. the KinetusLab install folder: `%ProgramFiles%\KinetusLab`.
+   3. the package's own `lib` folder;
+   4. the copy vendored in the Rust edition: `..\mujoco_lab_rs\third_party\mujoco-4.1.0\bin`;
+   5. an installed KinetusLab: `%LOCALAPPDATA%\Programs\KinetusLab` (installed just for you, the default) or
+      `%ProgramFiles%\KinetusLab`.
 
    You can also call `load_library!("C:/path/to/mujoco.dll")` yourself. Any version other than 4.1.0 is refused, because the
    struct layout is pinned.
@@ -356,7 +358,7 @@ end
 
 An unknown name, a derived parameter (set the ones it uses) or a field that no longer evaluates is an error that
 says so. The program is found as `ENV["MUJOCO_LAB_EXE"]` (Julia Editor sets it), else the newest build in the source
-tree, else `Program Files\KinetusLab`; an older KinetusLab without `--export` is stopped after 60 s with a message.
+tree, else the installed one (`Program Files\KinetusLab` or `%LOCALAPPDATA%\Programs\KinetusLab`); an older KinetusLab without `--export` is stopped after 60 s with a message.
 
 **The whole diagram, linearised.** `linearize(p)` sees the plant alone. `lab_linearize(name)` linearises the
 **whole** KinetusLab diagram: its mechanism and its signal blocks (controllers, filters, gains), with every loop closed
@@ -508,7 +510,7 @@ environment once (`julia --project=examples -e "using Pkg; Pkg.add(\"Name\")"`) 
 The examples are numbered in the order of a course: 01 the basics (load, simulate, linearise), 02 a PID that
 balances the cart-pole, 03 an LQR designed with ControlSystemsBase, 04 your own MJCF model, 05 the Furuta pendulum,
 06 the figures (Makie) and 07 identification and parameter studies. Each builds on the ones before it. Julia Editor has
-them all under *File ▸ Examples*.
+06 and 07 under *File ▸ Examples*, with two examples of its own that drive the app.
 
 ```
 julia --project=examples examples/01_basics.jl
