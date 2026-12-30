@@ -44,9 +44,12 @@ function Base.show(io::IO, r::FRF)
 end
 
 function unwrap_deg(p)
-    q = copy(p)
-    for k in 2:length(q)
-        q[k] -= 360 * round((q[k] - q[k-1]) / 360)
+    # (a frequency that was not excited is NaN: the next one follows the last that was)
+    q, before = copy(p), NaN
+    for k in eachindex(q)
+        isfinite(q[k]) || continue
+        isfinite(before) && (q[k] -= 360 * round((q[k] - before) / 360))
+        before = q[k]
     end
     q
 end

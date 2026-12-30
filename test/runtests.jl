@@ -590,6 +590,17 @@ end
         @test ControlSystemsBase.numvec(Gf.matrix[2, 1]) ≈ [-99.97, 0.0] rtol = 1e-3   # θ: −99.97 s / (s³ + …)
         @test length(ControlSystemsBase.denvec(Gf.matrix[2, 1])) == 4
         @test ControlSystemsBase.tf(linearize(Plant(joinpath(MODELS, "furuta.xml"))); discrete = true).Ts ≈ 0.001 rtol = 1e-9
+        # a small step: in z all slow poles are near 1, and the falling pole had cancelled a zero
+        slow = """<mujoco><option timestep="0.001"/><worldbody><body><joint name="x" type="slide" axis="1 0 0"/>
+          <geom type="box" size=".1 .1 .1" mass="5"/><body><joint name="th" type="hinge" axis="0 1 0"/>
+          <geom type="sphere" size=".01" pos="0 0 0.5" mass="0.2"/></body></body></worldbody>
+          <actuator><motor name="F" joint="x"/></actuator><sensor><jointpos name="x" joint="x"/></sensor></mujoco>"""
+        ls = linearize(Plant(load_model_string(slow)))
+        Gz = ControlSystemsBase.tf(ls; discrete = true)
+        @test length(ControlSystemsBase.denvec(Gz.matrix[1])) == 5
+        for w in (0.5, 5.0)
+            @test ControlSystemsBase.freqresp(Gz, w)[1] ≈ ControlSystemsBase.freqresp(ControlSystemsBase.ss(ls; discrete = true), w)[1] rtol = 1e-2
+        end
         # B5: a stiff model keeps every pole (the leading 1 of the denominator is small beside k², not noise)
         for k in (1000, 10000, 1000000)
             stiff = """<mujoco><option timestep="0.0001" gravity="0 0 0"/><worldbody>
@@ -1068,6 +1079,9 @@ end
         pr = prbs(8; Ts = 0.02, amplitude = 0.5)
         r2 = simulate(p, pr; T = 4 * period(pr), noise = 1e-4, rng = Random.Xoshiro(2))
         G2 = frf(r2; freqs = pr, periods = 2)
+        # one frequency that was not excited: NaN there only, the phase goes on after it
+        ph = KinetusLab.unwrap_deg([-170.0, NaN, 170.0, 160.0, NaN, NaN, -30.0])
+        @test isequal(ph, [-170.0, NaN, -190.0, -200.0, NaN, NaN, -30.0 - 360.0 * round((-30.0 + 200.0) / 360)])
         G2m = frf(r2; freqs = pr, measured = true)
         lo = G2.f .< 3
         Gp = [(lin.C*((2π * im * f * I - lin.A) \ lin.B))[1] for f in G2.f]
@@ -1170,7 +1184,7 @@ end
         @test filter(!startswith("#"), readlines(p3)) == body
         @test readline(write_csv(tempname() * ".csv", simulate(pc; T = 0.01); meta = false)) == "t,x,theta,force"
         @test occursin("KinetusLab.jl $(pkgversion(KinetusLab)) (MuJoCo", head[1])
-        @test pkgversion(KinetusLab) == v"1.0.0-beta.3"
+        @test pkgversion(KinetusLab) == v"1.0.0-beta.4"
     end
 
     @testset "run provenance (WP32: F193, F195, F196, F199)" begin

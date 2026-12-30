@@ -105,7 +105,8 @@ With ControlSystemsBase loaded, a `LinearModel` becomes a ControlSystems model:
 
 - `ss(lin)`: a `StateSpace` (`ss(lin; discrete = true)` gives the discrete one with `Ad, Bd`);
 - `tf(lin)`: a transfer function, cleaned and with the cancellations made, as the app's pages show it; `G[1, 1]` is
-  one channel;
+  one channel; `tf(lin; discrete = true)` gives G(z), each channel sampled with a zero-order hold (`ss` is exact at a very
+  small step, where the coefficients of G(z) lose digits);
 - `poles(lin)`, `state_names(lin)`, `input_names(lin)`, `output_names(lin)`.
 
 ```julia-out

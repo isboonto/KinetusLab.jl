@@ -91,20 +91,28 @@ cleaned of the finite-difference residue as the app's pages are: numerator coeff
 rounding noise are dropped, the denominator is the characteristic polynomial of A, then zeros that
 sit on poles are cancelled (relative tolerance 1e-4). Use
 `tf(lin)`, not `tf(ss(lin))`: the latter keeps terms like −2·10⁻¹⁴ s³, a zero near 10¹⁴ rad/s that
-makes `margin` report PM = 414°. `discrete = true` gives the ZOH model over the physics step.
+makes `margin` report PM = 414°. `discrete = true` gives the ZOH model over the physics step, made from
+the cleaned continuous one. At a small step all slow poles of G(z) lie near z = 1 and its coefficients
+lose digits: `ss(lin; discrete = true)` is the more accurate one for calculations.
 """
 function tf(lin::KinetusLab.LinearModel; discrete::Bool = false)
-    G = tf(ss(lin; discrete))
+    if discrete
+        # (zeros and poles are compared in s: in z different ones lie closer than any useful tolerance)
+        Gc = tf(lin)
+        Gd = [tf(c2d(ss(Gc[i, j]), lin.dt, :zoh)).matrix[1] for i in 1:size(Gc, 1), j in 1:size(Gc, 2)]
+        return tf([numvec(g) for g in Gd], [denvec(g) for g in Gd], lin.dt)
+    end
+    G = tf(ss(lin))
     ny, nu = size(G)
     nums = [Float64[] for _ in 1:ny, _ in 1:nu]
     dens = [Float64[] for _ in 1:ny, _ in 1:nu]
-    den = char_poly(eigvals(discrete ? lin.Ad : lin.A))
+    den = char_poly(eigvals(lin.A))
     for i in 1:ny, j in 1:nu
         g = G.matrix[i, j]
         num = numvec(g) ./ denvec(g)[1]
         nums[i, j], dens[i, j] = minreal_poly(clean_num(num, den), den)
     end
-    discrete ? tf(nums, dens, lin.dt) : tf(nums, dens)
+    tf(nums, dens)
 end
 
 # the same concepts under ControlSystemsBase's names, so `poles(lin)` etc. work with both loaded

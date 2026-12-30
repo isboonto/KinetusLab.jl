@@ -68,7 +68,7 @@ figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 .printtoc .l1 { font-weight: 600; margin-top: 6px; } .printtoc .l2 { padding-left: 18px; font-size: 10pt; }
 </style></head>
 <body>
-<nav id="toc"><div class="title">KinetusLab.jl</div><div class="sub">Manual · version 1.0.0-beta.3 · MuJoCo 4.1.0</div>
+<nav id="toc"><div class="title">KinetusLab.jl</div><div class="sub">Manual · version 1.0.0-beta.4 · MuJoCo 4.1.0</div>
 <a class="l1" href="#ch0">About this manual</a>
 <a class="l1" href="#ch1">1 Getting started</a>
 <a class="l2" href="#s1-1">1.1 Where to write Julia</a>
@@ -160,7 +160,7 @@ figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 </nav>
 <main>
 <div class="cover"><div class="big">KinetusLab.jl manual</div>
-<div class="meta">Julia package version 1.0.0-beta.3 · MuJoCo 4.1.0 · Julia 1.13.5 · built 2026-12-26</div>
+<div class="meta">Julia package version 1.0.0-beta.4 · MuJoCo 4.1.0 · Julia 1.13.5 · built 2026-12-30</div>
 <div class="meta">by Sudchai Boonto · text and examples CC BY 4.0, code MIT</div></div>
 <div class="printtoc"><h2>Contents</h2><div class="l1"><a href="#ch0">About this manual</a></div>
 <div class="l1"><a href="#ch1">1 Getting started</a></div>
@@ -520,7 +520,7 @@ size(rn.y), size(rn.ym)</code></pre>
 <p><code>write_csv&#40;r, &quot;run.csv&quot;&#41;</code> writes <code>t</code>, the outputs and the inputs &#40;and the applied forces and measured outputs when they differ&#41;, with numbers that read back exactly. The file starts with <code>#</code> lines that say how the run was made:</p>
 <pre class="code"><code>path = write_csv(rn, joinpath(tempdir(), <span class="str">&quot;run.csv&quot;</span>))
 print(join(first(readlines(path), <span class="nb">7</span>), <span class="str">&quot;\n&quot;</span>))</code></pre>
-<pre class="output"><code># KinetusLab.jl 1.0.0-beta.3 (MuJoCo 4.1.0) · model msd (sha1 4414ee5a861814bd19b60dcf6376b830734d0423) · h = 0.001 s · Ts = 0.001 s · integrator RK4 · record every step · 2026-12-26 15:03 UTC
+<pre class="output"><code># KinetusLab.jl 1.0.0-beta.4 (MuJoCo 4.1.0) · model msd (sha1 4414ee5a861814bd19b60dcf6376b830734d0423) · h = 0.001 s · Ts = 0.001 s · integrator RK4 · record every step · 2026-12-29 18:21 UTC
 # controller: function · input disturbance: given (function)
 # noise σ = 0.001 · rng: seed 7 (Xoshiro)
 # initial state: qpos = [0.0] · qvel = [0.0]
@@ -591,7 +591,7 @@ lin_30.qacc_norm</code></pre>
 <ul>
 <li><p><code>ss&#40;lin&#41;</code>: a <code>StateSpace</code> &#40;<code>ss&#40;lin; discrete &#61; true&#41;</code> gives the discrete one with <code>Ad, Bd</code>&#41;;</p>
 </li>
-<li><p><code>tf&#40;lin&#41;</code>: a transfer function, cleaned and with the cancellations made, as the app&#39;s pages show it; <code>G&#91;1, 1&#93;</code> is one channel;</p>
+<li><p><code>tf&#40;lin&#41;</code>: a transfer function, cleaned and with the cancellations made, as the app&#39;s pages show it; <code>G&#91;1, 1&#93;</code> is one channel; <code>tf&#40;lin; discrete &#61; true&#41;</code> gives G&#40;z&#41;, each channel sampled with a zero-order hold &#40;<code>ss</code> is exact at a very small step, where the coefficients of G&#40;z&#41; lose digits&#41;;</p>
 </li>
 <li><p><code>poles&#40;lin&#41;</code>, <code>state_names&#40;lin&#41;</code>, <code>input_names&#40;lin&#41;</code>, <code>output_names&#40;lin&#41;</code>.</p>
 </li>
@@ -900,7 +900,7 @@ KinetusLab.probes(c::MySMC) = ([<span class="str">&quot;s&quot;</span>, <span cl
 <p>The app&#39;s ■ Stop ends a run early; the result so far is returned.</p>
 <h2 id="s8-3"><span class="num">8.3</span> The Analysis window's Julia commands</h2>
 <p>Each analysis in the app&#39;s Analysis window has a folded <strong>⨍ Julia commands</strong> box. It holds the Julia code that gives the same result, and the app saves it as a file next to your scripts. <em>Open in Julia Editor</em> opens that file; 📋 Copy puts it on the clipboard.</p>
-<table><tr><th align="right">Analysis</th><th align="right">File</th><th align="right">What the commands do</th></tr><tr><td align="right">Response, Whole diagram, Time</td><td align="right"><code>&lt;model&gt;_response.jl</code></td><td align="right">load the model and the diagram&#39;s controller files &#40;<code>load_model</code>, <code>include</code>&#41;, step each source in turn with <code>simulate</code>, print the step metrics</td></tr><tr><td align="right">Response, Whole diagram, Bode</td><td align="right"><code>&lt;model&gt;_bode.jl</code></td><td align="right">the same files; at each ω a <code>simulate</code> run and a least-squares sine fit, the matrix of gains, <code>svdvals</code> for σ</td></tr><tr><td align="right">Linearisation &#40;linear model&#41;</td><td align="right"><code>&lt;model&gt;_linear.jl</code></td><td align="right"><code>ss&#40;A, B, C, D&#41;</code>, then <code>poles</code>, <code>minreal&#40;tf&#40;sys&#41;&#41;</code>, G&#40;0&#41;, <code>tzeros</code>, the RGA, the PBH test and <code>c2d</code></td></tr></table>
+<table><tr><th align="right">Analysis</th><th align="right">File</th><th align="right">What the commands do</th></tr><tr><td align="right">Response, Whole diagram</td><td align="right"><code>&lt;model&gt;_response.jl</code></td><td align="right">load the model and the diagram&#39;s controller files &#40;<code>load_model</code>, <code>include</code>&#41;, step each source in turn with <code>simulate</code>, print the step metrics</td></tr><tr><td align="right">Frequency response, Whole diagram</td><td align="right"><code>&lt;model&gt;_bode.jl</code></td><td align="right">the same files; at each ω a <code>simulate</code> run and a least-squares sine fit, the matrix of gains, <code>svdvals</code> for σ</td></tr><tr><td align="right">Linearisation &#40;linear model&#41;</td><td align="right"><code>&lt;model&gt;_linear.jl</code></td><td align="right"><code>ss&#40;A, B, C, D&#41;</code>, then <code>poles</code>, <code>minreal&#40;tf&#40;sys&#41;&#41;</code>, G&#40;0&#41;, <code>tzeros</code>, the RGA, the PBH test and <code>c2d</code></td></tr></table>
 <p>The Linearisation commands use ControlSystemsBase, the MATLAB-style toolbox bundled in the <code>examples</code> environment. Two points where they differ from the shortest call:</p>
 <ul>
 <li><p><strong>G&#40;0&#41; entry by entry.</strong> When A has a pole at s &#61; 0 &#40;a free cart, an integrator&#41;, <code>dcgain&#40;sys&#41;</code> returns Inf for every entry. The commands take <code>dcgain&#40;minreal&#40;sys&#91;i, j&#93;&#41;&#41;</code> for each entry instead, so an entry that does not see the pole keeps its finite value, as on the page.</p>
