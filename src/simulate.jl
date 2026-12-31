@@ -39,7 +39,7 @@ function Base.getindex(r::SimResult, name::AbstractString)
     k = findfirst(==(name), r.input_names)
     k !== nothing && return r.u[:, k]
     error("no output or input named '$name'; outputs: $(join(r.output_names, ", ")); inputs: $(join(r.input_names, ", ")) " *
-          "(names inside subsystems follow their ports, e.g. Arm.Q1 (README: Subsystems))")
+          "(names inside subsystems follow their ports, e.g. Arm.Q1)")
 end
 Base.getindex(r::SimResult, name::Symbol) = r[String(name)]
 

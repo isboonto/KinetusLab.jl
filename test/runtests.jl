@@ -52,7 +52,7 @@ end
 if HAS_CAIRO || HAS_GL
     import Makie
 end
-# the README's readdlm line (DelimitedFiles is in the examples environment, F199)
+# the readdlm line of docs/details.md (DelimitedFiles is in the examples environment, F199)
 const HAS_DLM = Base.find_package("DelimitedFiles") !== nothing
 HAS_DLM && using DelimitedFiles
 
@@ -1282,7 +1282,7 @@ end
         @test KinetusLab.field(m6, :actuator_gainprm)[1, 1] == 2.0
         @test m6.changes[1] == "actuator_forcerange F [0.0, 0.0] → [-6.0, 6.0]"
         @test_throws ErrorException set_param!(m6, :geom_size, "x", 1.0)
-        # F199: the README's readdlm line runs in the examples environment
+        # F199: the readdlm line of docs/details.md runs in the examples environment
         if HAS_DLM
             path = write_csv(r2, tempname() * ".csv")
             data, names = readdlm(path, ','; header = true, comments = true)
