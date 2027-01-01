@@ -68,7 +68,7 @@ figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 .printtoc .l1 { font-weight: 600; margin-top: 6px; } .printtoc .l2 { padding-left: 18px; font-size: 10pt; }
 </style></head>
 <body>
-<nav id="toc"><div class="title">KinetusLab.jl</div><div class="sub">Manual · version 1.0.0-beta.4 · MuJoCo 4.1.0</div>
+<nav id="toc"><div class="title">KinetusLab.jl</div><div class="sub">Manual · version 1.0.0-beta.5 · MuJoCo 4.1.0</div>
 <a class="l1" href="#ch0">About this manual</a>
 <a class="l1" href="#ch1">1 Getting started</a>
 <a class="l2" href="#s1-1">1.1 Where to write Julia</a>
@@ -160,7 +160,7 @@ figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 </nav>
 <main>
 <div class="cover"><div class="big">KinetusLab.jl manual</div>
-<div class="meta">Julia package version 1.0.0-beta.4 · MuJoCo 4.1.0 · Julia 1.13.5 · built 2026-12-30</div>
+<div class="meta">Julia package version 1.0.0-beta.5 · MuJoCo 4.1.0 · Julia 1.13.6 · built 2027-01-01</div>
 <div class="meta">by Sudchai Boonto · text and examples CC BY 4.0, code MIT</div></div>
 <div class="printtoc"><h2>Contents</h2><div class="l1"><a href="#ch0">About this manual</a></div>
 <div class="l1"><a href="#ch1">1 Getting started</a></div>
@@ -285,9 +285,11 @@ figcaption { color: var(--muted); font-size: 14px; margin-top: 6px; }
 </li>
 <li><p><code>MUJOCO_DIR</code> &#40;the MuJoCo folder, which contains <code>bin\mujoco.dll</code>&#41;;</p>
 </li>
+<li><p>the package&#39;s own <code>lib</code> folder;</p>
+</li>
 <li><p>the copy next to the source of the KinetusLab app: <code>..\mujoco_lab_rs\third_party\mujoco-4.1.0\bin</code>;</p>
 </li>
-<li><p>the KinetusLab install folder, <code>&#37;ProgramFiles&#37;\KinetusLab</code>.</p>
+<li><p>an installed KinetusLab: <code>&#37;LOCALAPPDATA&#37;\Programs\KinetusLab</code> &#40;installed just for you, the default&#41; or <code>&#37;ProgramFiles&#37;\KinetusLab</code>.</p>
 </li>
 </ol>
 </li>
@@ -520,7 +522,7 @@ size(rn.y), size(rn.ym)</code></pre>
 <p><code>write_csv&#40;r, &quot;run.csv&quot;&#41;</code> writes <code>t</code>, the outputs and the inputs &#40;and the applied forces and measured outputs when they differ&#41;, with numbers that read back exactly. The file starts with <code>#</code> lines that say how the run was made:</p>
 <pre class="code"><code>path = write_csv(rn, joinpath(tempdir(), <span class="str">&quot;run.csv&quot;</span>))
 print(join(first(readlines(path), <span class="nb">7</span>), <span class="str">&quot;\n&quot;</span>))</code></pre>
-<pre class="output"><code># KinetusLab.jl 1.0.0-beta.4 (MuJoCo 4.1.0) · model msd (sha1 4414ee5a861814bd19b60dcf6376b830734d0423) · h = 0.001 s · Ts = 0.001 s · integrator RK4 · record every step · 2026-12-29 18:21 UTC
+<pre class="output"><code># KinetusLab.jl 1.0.0-beta.5 (MuJoCo 4.1.0) · model msd (sha1 4414ee5a861814bd19b60dcf6376b830734d0423) · h = 0.001 s · Ts = 0.001 s · integrator RK4 · record every step · 2027-01-01 05:24 UTC
 # controller: function · input disturbance: given (function)
 # noise σ = 0.001 · rng: seed 7 (Xoshiro)
 # initial state: qpos = [0.0] · qvel = [0.0]
@@ -1630,7 +1632,7 @@ poles(G), dcgain(G)</code></pre>
 </div>
 <div class="docentry"><span id="ref-lab_exe"></span><h3 class="docname"><code>lab_exe</code></h3>
 <pre class="code"><code>lab_exe() -&gt; String or <span class="kw">nothing</span></code></pre>
-<p>The KinetusLab program that <code>lab_model&#40;name; params…&#41;</code> runs: <code>ENV&#91;&quot;MUJOCO_LAB_EXE&quot;&#93;</code> &#40;Julia Editor sets it&#41;, else the newest build in the source tree next to this package, else the installed one &#40;<code>Program Files/KinetusLab</code>&#41;.</p>
+<p>The KinetusLab program that <code>lab_model&#40;name; params…&#41;</code> runs: <code>ENV&#91;&quot;MUJOCO_LAB_EXE&quot;&#93;</code> &#40;Julia Editor sets it&#41;, else the newest build in the source tree next to this package, else the installed one &#40;<code>Program Files/KinetusLab</code>, or <code>Programs/KinetusLab</code> in the user&#39;s <code>&#37;LOCALAPPDATA&#37;</code>&#41;.</p>
 
 
 </div>
